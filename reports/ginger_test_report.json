@@ -1,0 +1,30 @@
+{
+  "testcase_id": "Ginger_CreateSolution",
+  "status": "failed",
+  "attempt": 10,
+  "max_retries": 10,
+  "steps": [
+    {
+      "step": "Click solution selection dropdown",
+      "status": "passed",
+      "confidence": 0.85
+    },
+    {
+      "step": "Click create new solution",
+      "status": "passed",
+      "confidence": 0.85
+    },
+    {
+      "step": "Enter solution name as Test3",
+      "status": "passed",
+      "confidence": 0.85
+    },
+    {
+      "step": "Browse solution folder to Desktop",
+      "status": "failed",
+      "confidence": null
+    }
+  ],
+  "script_file": "C:\\Users\\parav\\Workspace\\Gen AI QE\\Desktop_Automation\\reports\\results\\run_Ginger_CreateSolution.py",
+  "human_log": "Step 1: Click solution selection dropdown\n  Confidence: 0.85\n  Clicked at (121, 29)\n  Status: PASSED\n\nStep 2: Click create new solution\n  Confidence: 0.85\n  Clicked at (420, 43)\n  Status: PASSED\n\nStep 3: Enter solution name as Test3\n  Confidence: 0.85\n  Clicked at (420, 43)\n  Status: PASSED\n\nStep 4: Browse solution folder to Desktop\n  Status: FAILED"
+}

@@ -1,0 +1,262 @@
+"""
+Supervisor Agent — orchestrates vision → healing → desktop; captures screenshots; builds script + JSON.
+"""
+import time
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from automation_os.agents.desktop_agent import DesktopAgent
+from automation_os.agents.healing_agent import HealingAgent
+from automation_os.agents.vision_agent import VisionAgent
+from automation_os.supervisor.context_manager import ContextManager
+from automation_os.supervisor.planner import Planner
+from automation_os.supervisor.script_builder import ScriptBuilder
+from automation_os.utils.logger import get_logger
+from automation_os.utils.screen_capture import capture_screen
+
+logger = get_logger(__name__)
+
+
+class SupervisorAgent:
+    """Orchestrates test execution: plan → vision → healing → desktop → log + script."""
+
+    def __init__(
+        self,
+        templates_dir: Optional[str] = None,
+        reports_dir: Optional[str] = None,
+        vision_threshold: float = 0.85,
+        use_airtest: bool = True,
+        use_sikulix: bool = True,
+        sikulix_jar_path: Optional[str] = None,
+        airtest_threshold: float = 0.75,
+    ):
+        self.templates_dir = templates_dir
+        self.reports_dir = reports_dir or "reports"
+        self.vision = VisionAgent(
+            default_threshold=vision_threshold,
+            templates_dir=templates_dir,
+            use_airtest=use_airtest,
+            use_sikulix=use_sikulix,
+            sikulix_jar_path=sikulix_jar_path,
+            airtest_threshold=airtest_threshold,
+        )
+        self.desktop = DesktopAgent()
+        self.healing = HealingAgent(self.vision, lower_threshold=0.70)
+        self.script_builder = ScriptBuilder()
+        self.planner = Planner()
+
+    def execute_step(
+        self,
+        step: Dict[str, Any],
+        context: ContextManager,
+        screen_bgr=None,
+    ) -> Dict[str, Any]:
+        """
+        Execute one step: vision find (or healing) → desktop action → screenshot.
+        Returns step result dict and updates script_builder.
+        """
+        step_index = context.next_step()
+        name = step.get("name", f"Step {step_index}")
+        template = step.get("template") or step.get("image")
+        action = step.get("action", "click").lower()
+        text = step.get("text", "")
+        ocr_text = step.get("ocr_text", "") or text
+        ocr_text_variants = step.get("ocr_text_variants") or []
+
+        if screen_bgr is None:
+            screen_bgr = capture_screen()
+
+        before_path = context.screenshot_path(step_index, "before")
+        capture_screen(save_path=before_path)
+
+        # Restrict search to target window only (e.g. Ginger) — never find elements in other apps
+        rect = getattr(self, "_target_window_rect", None)
+        if rect is not None and len(rect) == 4:
+            left, top, right, bottom = rect
+            # Crop to window so vision/OCR only see the target app
+            try:
+                search_bgr = screen_bgr[int(top):int(bottom), int(left):int(right)].copy()
+            except Exception:
+                search_bgr = screen_bgr
+                left = top = 0
+        else:
+            search_bgr = screen_bgr
+            left = top = 0
+
+        # No template: e.g. type-only or NL step without image
+        if not template:
+            result = {
+                "step": name,
+                "index": step_index,
+                "template": None,
+                "confidence": None,
+                "before": str(before_path),
+                "after": None,
+                "status": "skipped",
+                "message": "No template provided",
+            }
+            logger.warning("Step '%s' has no template; skipping vision/action", name)
+            return result
+
+        # Vision lookup (only inside search_bgr = target window when rect set)
+        match = self.vision.find(template, screen_bgr=search_bgr)
+        if not match:
+            match = self.healing.recover(
+                template,
+                ocr_text=ocr_text or None,
+                screen_bgr=search_bgr,
+                ocr_text_variants=ocr_text_variants,
+            )
+
+        if not match:
+            after_path = context.screenshot_path(step_index, "after")
+            capture_screen(save_path=after_path)
+            result = {
+                "step": name,
+                "index": step_index,
+                "template": template,
+                "confidence": None,
+                "before": str(before_path),
+                "after": str(after_path),
+                "status": "failed",
+                "message": "Element not found",
+            }
+            logger.error("Step '%s' failed: element not found for %s", name, template)
+            return result
+
+        x, y = match["coords"]
+        confidence = match.get("confidence", 0)
+        # Coords from search_bgr are in crop space; convert to screen when we restricted to target window
+        if rect is not None and len(rect) == 4:
+            left, top, right, bottom = rect
+            x, y = int(left) + x, int(top) + y
+
+        # Only click inside target window (e.g. Ginger) — never in other apps
+        rect_check = getattr(self, "_target_window_rect", None)
+        if rect_check is not None and len(rect_check) == 4:
+            left, top, right, bottom = rect_check
+            if not (left <= x <= right and top <= y <= bottom):
+                after_path = context.screenshot_path(step_index, "after")
+                capture_screen(save_path=after_path)
+                logger.error(
+                    "Step '%s' rejected: click (%s, %s) outside target window rect %s",
+                    name, x, y, rect_check,
+                )
+                return {
+                    "step": name,
+                    "index": step_index,
+                    "template": template,
+                    "confidence": confidence,
+                    "coords": (x, y),
+                    "before": str(before_path),
+                    "after": str(after_path),
+                    "status": "failed",
+                    "message": "Element outside target window (click rejected to avoid random actions)",
+                }
+
+        # Script lines
+        self.script_builder.add(f"vision.match('{template}')")
+        if action == "type" and text:
+            self.desktop.click(x, y)
+            self.desktop.type_text(text)
+            self.script_builder.add(f"desktop.click({x}, {y})")
+            self.script_builder.add(f"desktop.type_text({repr(text)})")
+        else:
+            self.desktop.click(x, y)
+            self.script_builder.add(f"desktop.click({x}, {y})")
+
+        after_path = context.screenshot_path(step_index, "after")
+        capture_screen(save_path=after_path)
+
+        result = {
+            "step": name,
+            "index": step_index,
+            "template": template,
+            "confidence": confidence,
+            "coords": (x, y),
+            "before": str(before_path),
+            "after": str(after_path),
+            "status": "passed",
+        }
+        logger.info(
+            "Step %s: %s — confidence %.2f, clicked at (%s, %s)",
+            step_index, name, confidence, x, y,
+        )
+        return result
+
+    def run(
+        self,
+        testcase: Any,
+        testcase_id: Optional[str] = None,
+        before_step_callback: Optional[Any] = None,
+        target_window_rect: Optional[tuple] = None,
+    ) -> Dict[str, Any]:
+        """
+        Run full test case. testcase: dict with "steps" or list of steps.
+        before_step_callback: optional callable run before each step (e.g. bring target app to foreground).
+        target_window_rect: optional (left, top, right, bottom); if set, only allow clicks inside this rect (stops random actions elsewhere).
+        Returns dict with results, script (string), script_file path, and human_log.
+        """
+        steps = self.planner.parse(testcase)
+        tid = testcase_id or (testcase.get("id") if isinstance(testcase, dict) else None) or "TC_001"
+        context = ContextManager(testcase_id=tid, reports_dir=self.reports_dir)
+        self.script_builder.clear()
+        self._target_window_rect = target_window_rect
+
+        results: List[Dict[str, Any]] = []
+        screen_bgr = capture_screen()
+
+        for step in steps:
+            try:
+                if callable(before_step_callback):
+                    before_step_callback()
+                    time.sleep(0.5)
+                res = self.execute_step(step, context, screen_bgr=screen_bgr)
+                results.append(res)
+                if res.get("status") == "failed":
+                    break
+                # Wait for dialogs/menus to open before next step
+                time.sleep(1.2)
+                screen_bgr = capture_screen()
+            except Exception as e:
+                logger.exception("Step failed with exception: %s", e)
+                results.append({
+                    "step": step.get("name", "Unknown"),
+                    "index": context.step_index,
+                    "status": "failed",
+                    "message": str(e),
+                })
+                break
+
+        full_script = self.script_builder.generate_script()
+        script_path = context.script_output_path()
+        Path(script_path).parent.mkdir(parents=True, exist_ok=True)
+        with open(script_path, "w", encoding="utf-8") as f:
+            f.write(full_script)
+        logger.info("Script saved to %s", script_path)
+
+        status = "passed" if all(r.get("status") == "passed" for r in results) else "failed"
+        human_log = self._build_human_log(results)
+
+        return {
+            "testcase_id": tid,
+            "status": status,
+            "steps": results,
+            "script": self.script_builder.lines.copy(),
+            "automation_script": full_script,
+            "script_file": str(script_path),
+            "human_log": human_log,
+        }
+
+    def _build_human_log(self, results: List[Dict[str, Any]]) -> str:
+        lines = []
+        for r in results:
+            lines.append(f"Step {r.get('index', '?')}: {r.get('step', '')}")
+            if r.get("confidence") is not None:
+                lines.append(f"  Confidence: {r['confidence']:.2f}")
+            if r.get("coords"):
+                lines.append(f"  Clicked at {r['coords']}")
+            if r.get("status"):
+                lines.append(f"  Status: {r['status'].upper()}")
+            lines.append("")
+        return "\n".join(lines).strip()

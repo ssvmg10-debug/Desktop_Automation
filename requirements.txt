@@ -1,0 +1,30 @@
+# Desktop Automation OS — CPU-only (no GPU). Tested on i7 13th gen, 32 GB RAM.
+
+# Vision (CPU)
+opencv-python>=4.8.0,<5.0
+
+# Screen capture and input
+pyautogui>=0.9.54
+Pillow>=10.0.0
+
+# Windows control-based (optional, Windows only)
+pywinauto>=0.6.8; sys_platform == "win32"
+
+# OCR (optional, for healing)
+pytesseract>=0.3.10
+
+# Vision: Airtest (fuzzy template matching) — mandatory
+airtest>=1.2.0
+
+# Vision/Actions: FlaUI (Windows UI Automation) — mandatory on Windows
+flaui-uiautomation-wrapper>=0.1.1; sys_platform == "win32"
+
+# SikuliX: used via JAR (config: backend config / settings sikulix_jar_path)
+# Java must be installed. No pip package required for JAR runner.
+
+# Backend API (for UI)
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+python-multipart>=0.0.6
+
+# No CUDA/GPU packages — OpenCV runs on CPU and is fast for template matching.

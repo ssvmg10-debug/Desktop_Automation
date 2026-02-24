@@ -1,0 +1,9 @@
+{
+  "id": "TC_001",
+  "name": "Ginger — New flow",
+  "steps": [
+    {"name": "Click New", "template": "new_button.png", "action": "click"},
+    {"name": "Type Flow Name", "template": "flow_name_field.png", "action": "type", "text": "MyFlow"},
+    {"name": "Click Create", "template": "create_button.png", "action": "click"}
+  ]
+}

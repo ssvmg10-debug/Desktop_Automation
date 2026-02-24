@@ -1,0 +1,76 @@
+{
+  "id": "Ginger_CreateSolution",
+  "name": "Ginger by Amdocs — Create New Solution (Test3)",
+  "steps": [
+    {
+      "name": "Click solution selection dropdown",
+      "template": "ocr_only.png",
+      "action": "click",
+      "ocr_text": "Please Load Solution"
+    },
+    {
+      "name": "Click create new solution",
+      "template": "ocr_only.png",
+      "action": "click",
+      "ocr_text": "Create new solution"
+    },
+    {
+      "name": "Enter solution name as Test3",
+      "template": "ocr_only.png",
+      "action": "type",
+      "text": "Test3",
+      "ocr_text": "Solution name",
+      "ocr_text_variants": ["Solution Name", "Name"]
+    },
+    {
+      "name": "Browse solution folder to Desktop",
+      "template": "ocr_only.png",
+      "action": "click",
+      "ocr_text": "Browse"
+    },
+    {
+      "name": "Select Desktop folder and confirm",
+      "template": "ocr_only.png",
+      "action": "click",
+      "ocr_text": "Desktop"
+    },
+    {
+      "name": "Click select application",
+      "template": "ocr_only.png",
+      "action": "click",
+      "ocr_text": "Select application"
+    },
+    {
+      "name": "Enter application name as test3",
+      "template": "ocr_only.png",
+      "action": "type",
+      "text": "test3",
+      "ocr_text": "Name"
+    },
+    {
+      "name": "Select Web as platform",
+      "template": "ocr_only.png",
+      "action": "click",
+      "ocr_text": "Web"
+    },
+    {
+      "name": "Click OK",
+      "template": "ocr_only.png",
+      "action": "click",
+      "ocr_text": "OK"
+    },
+    {
+      "name": "Enter Solution Passwords Encryption Key",
+      "template": "ocr_only.png",
+      "action": "type",
+      "text": "Test@12345",
+      "ocr_text": "Encryption Key"
+    },
+    {
+      "name": "Click OK to confirm",
+      "template": "ocr_only.png",
+      "action": "click",
+      "ocr_text": "OK"
+    }
+  ]
+}
