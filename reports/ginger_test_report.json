@@ -1,8 +1,8 @@
 {
-  "testcase_id": "Ginger_NL",
+  "testcase_id": "Ginger_CreateSolution",
   "status": "failed",
-  "attempt": 10,
-  "max_retries": 10,
+  "attempt": 1,
+  "max_retries": 1,
   "steps": [
     {
       "step": "Click solution selection dropdown (down arrow)",
@@ -10,11 +10,36 @@
       "confidence": 0.85
     },
     {
-      "step": "Click on create new solution",
+      "step": "Click create new solution",
+      "status": "passed",
+      "confidence": 0.85
+    },
+    {
+      "step": "Enter solution name as Test3",
+      "status": "passed",
+      "confidence": 0.85
+    },
+    {
+      "step": "Browse solution folder to Desktop",
+      "status": "passed",
+      "confidence": 0.85
+    },
+    {
+      "step": "Type path to Desktop in folder dialog",
+      "status": "passed",
+      "confidence": 1.0
+    },
+    {
+      "step": "Confirm folder selection",
+      "status": "passed",
+      "confidence": 0.85
+    },
+    {
+      "step": "Click select application",
       "status": "failed",
       "confidence": null
     }
   ],
-  "script_file": "C:\\Users\\parav\\Workspace\\Gen AI QE\\Desktop_Automation\\reports\\results\\run_Ginger_NL.py",
-  "human_log": "Step 1: Click solution selection dropdown (down arrow)\n  Confidence: 0.85\n  Clicked at (744, 578)\n  Status: PASSED\n\nStep 2: Click on create new solution\n  Status: FAILED"
+  "script_file": "C:\\Users\\parav\\Workspace\\Gen AI QE\\Desktop_Automation\\reports\\results\\run_Ginger_CreateSolution.py",
+  "human_log": "Step 1: Click solution selection dropdown (down arrow)\n  Confidence: 0.85\n  Clicked at (881, 426)\n  Status: PASSED\n\nStep 2: Click create new solution\n  Confidence: 0.85\n  Clicked at (767, 429)\n  Status: PASSED\n\nStep 3: Enter solution name as Test3\n  Confidence: 0.85\n  Clicked at (767, 429)\n  Status: PASSED\n\nStep 4: Browse solution folder to Desktop\n  Confidence: 0.85\n  Clicked at (901, 429)\n  Status: PASSED\n\nStep 5: Type path to Desktop in folder dialog\n  Confidence: 1.00\n  Status: PASSED\n\nStep 6: Confirm folder selection\n  Confidence: 0.85\n  Clicked at (2880, 956)\n  Status: PASSED\n\nStep 7: Click select application\n  Status: FAILED"
 }

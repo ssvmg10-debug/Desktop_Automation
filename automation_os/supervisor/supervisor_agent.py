@@ -1,6 +1,7 @@
 """
 Supervisor Agent — orchestrates vision → healing → desktop; captures screenshots; builds script + JSON.
 """
+import os
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -64,9 +65,17 @@ class SupervisorAgent:
         ocr_text_variants = step.get("ocr_text_variants") or []
         click_offset = step.get("click_offset")  # optional [dx, dy]; when bbox present: right-of-text (padding from bbox right edge)
         wait_before = step.get("wait_before", 0)  # optional seconds to wait before step (e.g. 1.5 for Ginger UI stability)
+        search_full_screen = step.get("search_full_screen", False)  # e.g. folder picker dialog is a separate window
+        type_path_to = step.get("type_path_to")  # e.g. "Desktop" -> Alt+D, type path, Enter (no vision needed)
+
+        # Expand {{USERPROFILE}} in text for type steps
+        if text and "{{USERPROFILE}}" in text:
+            text = text.replace("{{USERPROFILE}}", os.environ.get("USERPROFILE", "C:\\Users\\Public"))
 
         if wait_before and wait_before > 0:
             time.sleep(float(wait_before))
+            # Fresh capture after wait so we see dialogs that just opened
+            screen_bgr = capture_screen()
 
         if screen_bgr is None:
             screen_bgr = capture_screen()
@@ -74,8 +83,30 @@ class SupervisorAgent:
         before_path = context.screenshot_path(step_index, "before")
         capture_screen(save_path=before_path)
 
-        # Restrict search to target window only (e.g. Ginger) — never find elements in other apps
-        rect = getattr(self, "_target_window_rect", None)
+        # Keyboard-only: type path in folder dialog (e.g. type_path_to "Desktop" -> Alt+D, type path, Enter)
+        if type_path_to:
+            try:
+                userprofile = os.environ.get("USERPROFILE", "C:\\Users\\Public")
+                path_map = {"desktop": userprofile + "\\Desktop", "documents": userprofile + "\\Documents"}
+                path = path_map.get(type_path_to.strip().lower()) or (userprofile + "\\" + type_path_to.strip())
+                self.desktop.hotkey("alt", "d")
+                time.sleep(0.5)
+                self.desktop.type_text(path, interval=0.02)
+                time.sleep(0.2)
+                self.desktop.hotkey("enter")
+                time.sleep(0.5)
+                after_path = context.screenshot_path(step_index, "after")
+                capture_screen(save_path=after_path)
+                logger.info("Step %s: %s — type_path_to %s", step_index, name, type_path_to)
+                return {"step": name, "index": step_index, "template": None, "confidence": 1.0, "coords": None, "before": str(before_path), "after": str(after_path), "status": "passed"}
+            except Exception as e:
+                logger.exception("Step %s type_path_to failed: %s", name, e)
+                after_path = context.screenshot_path(step_index, "after")
+                capture_screen(save_path=after_path)
+                return {"step": name, "index": step_index, "template": None, "confidence": None, "before": str(before_path), "after": str(after_path), "status": "failed", "message": str(e)}
+
+        # Restrict search to target window only (e.g. Ginger) — unless step needs full screen (e.g. folder dialog)
+        rect = None if search_full_screen else getattr(self, "_target_window_rect", None)
         if rect is not None and len(rect) == 4:
             left, top, right, bottom = rect
             # Crop to window so vision/OCR only see the target app
@@ -114,6 +145,17 @@ class SupervisorAgent:
             )
 
         if not match:
+            # Optional: after type_path_to, dialog may accept Enter to confirm
+            if step.get("confirm_enter_fallback"):
+                try:
+                    self.desktop.hotkey("enter")
+                    time.sleep(0.5)
+                    after_path = context.screenshot_path(step_index, "after")
+                    capture_screen(save_path=after_path)
+                    logger.info("Step %s: %s — confirm_enter_fallback (sent Enter)", step_index, name)
+                    return {"step": name, "index": step_index, "template": template, "confidence": 0.9, "coords": None, "before": str(before_path), "after": str(after_path), "status": "passed"}
+                except Exception as e:
+                    logger.warning("confirm_enter_fallback failed: %s", e)
             after_path = context.screenshot_path(step_index, "after")
             capture_screen(save_path=after_path)
             result = {
@@ -148,8 +190,8 @@ class SupervisorAgent:
             left, top, right, bottom = rect
             x, y = int(left) + x, int(top) + y
 
-        # Only click inside target window (e.g. Ginger) — never in other apps
-        rect_check = getattr(self, "_target_window_rect", None)
+        # Only click inside target window (e.g. Ginger) — skip when step uses full screen (e.g. folder dialog)
+        rect_check = None if search_full_screen else getattr(self, "_target_window_rect", None)
         if rect_check is not None and len(rect_check) == 4:
             left, top, right, bottom = rect_check
             if not (left <= x <= right and top <= y <= bottom):

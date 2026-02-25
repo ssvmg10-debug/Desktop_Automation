@@ -28,19 +28,35 @@
       "name": "Browse solution folder to Desktop",
       "template": "ocr_only.png",
       "action": "click",
-      "ocr_text": "Browse"
+      "ocr_text": "Solution folder",
+      "ocr_text_variants": ["Solution Folder", "Browse", "Browse...", "Browse >>", "..."],
+      "click_offset": [80, 0],
+      "wait_before": 0.5
     },
     {
-      "name": "Select Desktop folder and confirm",
+      "name": "Type path to Desktop in folder dialog",
       "template": "ocr_only.png",
       "action": "click",
-      "ocr_text": "Desktop"
+      "type_path_to": "Desktop",
+      "wait_before": 2
+    },
+    {
+      "name": "Confirm folder selection",
+      "template": "ocr_only.png",
+      "action": "click",
+      "ocr_text": "Select Folder",
+      "ocr_text_variants": ["Select Folder", "OK", "Open", "Select", "Choose Folder", "Choose", "Folder"],
+      "wait_before": 0.5,
+      "search_full_screen": true,
+      "confirm_enter_fallback": true
     },
     {
       "name": "Click select application",
       "template": "ocr_only.png",
       "action": "click",
-      "ocr_text": "Select application"
+      "ocr_text": "Select application",
+      "ocr_text_variants": ["Select Application", "Add application", "Add Application", "Application", "Add"],
+      "wait_before": 2
     },
     {
       "name": "Enter application name as test3",

@@ -46,6 +46,7 @@ REPORTS_DIR = ROOT / "reports"
 REPORT_JSON = REPORTS_DIR / "ginger_test_report.json"
 REPORT_TXT = REPORTS_DIR / "ginger_test_report.txt"
 MAX_RETRIES = 10
+SINGLE_ATTEMPT = False  # set True when --once
 
 
 def find_ginger_exe():
@@ -192,6 +193,11 @@ def run_once(testcase_override=None):
 def main():
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
+    global SINGLE_ATTEMPT
+    if "--once" in sys.argv:
+        sys.argv.remove("--once")
+        SINGLE_ATTEMPT = True
+
     # Optional: run from natural language (--nl "instructions" or --nl with stdin)
     testcase_override = None
     if "--nl" in sys.argv:
@@ -220,8 +226,9 @@ def main():
     launch_ginger(exe)
     bring_ginger_to_foreground()
 
-    for attempt in range(1, MAX_RETRIES + 1):
-        print(f"\n--- Attempt {attempt}/{MAX_RETRIES} ---")
+    max_attempts = 1 if SINGLE_ATTEMPT else MAX_RETRIES
+    for attempt in range(1, max_attempts + 1):
+        print(f"\n--- Attempt {attempt}/{max_attempts} ---")
         if attempt > 1:
             bring_ginger_to_foreground()
             time.sleep(1)
@@ -234,7 +241,7 @@ def main():
                 "testcase_id": result.get("testcase_id"),
                 "status": status,
                 "attempt": attempt,
-                "max_retries": MAX_RETRIES,
+                "max_retries": max_attempts,
                 "steps": [{"step": s.get("step"), "status": s.get("status"), "confidence": s.get("confidence")} for s in steps],
                 "script_file": result.get("script_file"),
                 "human_log": result.get("human_log"),
@@ -246,7 +253,7 @@ def main():
                 "=" * 50,
                 f"Test Case: {report['testcase_id']}",
                 f"Status: {status.upper()}",
-                f"Attempt: {attempt} of {MAX_RETRIES}",
+                f"Attempt: {attempt} of {max_attempts}",
                 "",
                 "Steps:",
             ]
@@ -271,7 +278,7 @@ def main():
             traceback.print_exc()
             time.sleep(3)
 
-    print(f"\nFAILED after {MAX_RETRIES} attempts. Report: {REPORT_JSON}")
+    print(f"\nFAILED after {max_attempts} attempt(s). Report: {REPORT_JSON}")
     sys.exit(1)
 
 

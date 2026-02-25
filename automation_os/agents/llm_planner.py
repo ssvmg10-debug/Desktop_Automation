@@ -158,6 +158,9 @@ Natural language test case:
         ocr_text_variants = s.get("ocr_text_variants")
         if isinstance(ocr_text_variants, str):
             ocr_text_variants = [ocr_text_variants]
+        # Ensure Browse steps have variants (UI often shows "Browse..." or "Browse >>")
+        if (not ocr_text_variants) and ("browse" in (ocr_text or "").lower() or "browse" in (name or "").lower()):
+            ocr_text_variants = ["Browse...", "Browse >>", "..."]
         step = {
             "name": name,
             "template": template or "ocr_only.png",
@@ -167,5 +170,9 @@ Natural language test case:
         }
         if ocr_text_variants:
             step["ocr_text_variants"] = list(ocr_text_variants)
+        if s.get("wait_before") is not None:
+            step["wait_before"] = s["wait_before"]
+        if s.get("click_offset") is not None:
+            step["click_offset"] = s["click_offset"]
         out.append(step)
     return out

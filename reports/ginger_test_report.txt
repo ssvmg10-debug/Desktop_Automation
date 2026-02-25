@@ -1,21 +1,50 @@
 Ginger by Amdocs — Test Report
 ==================================================
-Test Case: Ginger_NL
+Test Case: Ginger_CreateSolution
 Status: FAILED
-Attempt: 10 of 10
+Attempt: 1 of 1
 
 Steps:
   - Click solution selection dropdown (down arrow): passed
-  - Click on create new solution: failed
+  - Click create new solution: passed
+  - Enter solution name as Test3: passed
+  - Browse solution folder to Desktop: passed
+  - Type path to Desktop in folder dialog: passed
+  - Confirm folder selection: passed
+  - Click select application: failed
 
 Human log:
 
 Step 1: Click solution selection dropdown (down arrow)
   Confidence: 0.85
-  Clicked at (744, 578)
+  Clicked at (881, 426)
   Status: PASSED
 
-Step 2: Click on create new solution
+Step 2: Click create new solution
+  Confidence: 0.85
+  Clicked at (767, 429)
+  Status: PASSED
+
+Step 3: Enter solution name as Test3
+  Confidence: 0.85
+  Clicked at (767, 429)
+  Status: PASSED
+
+Step 4: Browse solution folder to Desktop
+  Confidence: 0.85
+  Clicked at (901, 429)
+  Status: PASSED
+
+Step 5: Type path to Desktop in folder dialog
+  Confidence: 1.00
+  Status: PASSED
+
+Step 6: Confirm folder selection
+  Confidence: 0.85
+  Clicked at (2880, 956)
+  Status: PASSED
+
+Step 7: Click select application
   Status: FAILED
 
-Script: C:\Users\parav\Workspace\Gen AI QE\Desktop_Automation\reports\results\run_Ginger_NL.py
+Script: C:\Users\parav\Workspace\Gen AI QE\Desktop_Automation\reports\results\run_Ginger_CreateSolution.py

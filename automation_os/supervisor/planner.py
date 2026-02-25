@@ -39,6 +39,16 @@ class Planner:
         }
         if step.get("ocr_text_variants") is not None:
             out["ocr_text_variants"] = step["ocr_text_variants"]
+        if step.get("click_offset") is not None:
+            out["click_offset"] = step["click_offset"]
+        if step.get("wait_before") is not None:
+            out["wait_before"] = step["wait_before"]
+        if step.get("search_full_screen") is not None:
+            out["search_full_screen"] = step["search_full_screen"]
+        if step.get("type_path_to") is not None:
+            out["type_path_to"] = step["type_path_to"]
+        if step.get("confirm_enter_fallback") is not None:
+            out["confirm_enter_fallback"] = step["confirm_enter_fallback"]
         return out
 
     @staticmethod
