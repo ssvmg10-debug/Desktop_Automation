@@ -3,10 +3,12 @@
   "name": "Ginger by Amdocs — Create New Solution (Test3)",
   "steps": [
     {
-      "name": "Click solution selection dropdown",
+      "name": "Click solution selection dropdown (down arrow)",
       "template": "ocr_only.png",
       "action": "click",
-      "ocr_text": "Please Load Solution"
+      "ocr_text": "Please Load Solution",
+      "click_offset": [60, 0],
+      "wait_before": 1.5
     },
     {
       "name": "Click create new solution",

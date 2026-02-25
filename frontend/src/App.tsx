@@ -5,6 +5,7 @@ import Tests from "./pages/Tests";
 import TestDesigner from "./pages/TestDesigner";
 import Templates from "./pages/Templates";
 import LiveRun from "./pages/LiveRun";
+import RunFromNL from "./pages/RunFromNL";
 import Reports from "./pages/Reports";
 import Metrics from "./pages/Metrics";
 import SettingsPage from "./pages/Settings";
@@ -20,6 +21,7 @@ export default function App() {
           <Route path="tests/:id" element={<TestDesigner />} />
           <Route path="templates" element={<Templates />} />
           <Route path="run/:runId" element={<LiveRun />} />
+          <Route path="run-nl" element={<RunFromNL />} />
           <Route path="reports" element={<Reports />} />
           <Route path="metrics" element={<Metrics />} />
           <Route path="settings" element={<SettingsPage />} />

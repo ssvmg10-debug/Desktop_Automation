@@ -143,6 +143,34 @@ export async function startRun(testcaseId?: string, testcase?: TestCase): Promis
   return r.json();
 }
 
+/** LLM: convert natural language to structured steps */
+export async function planFromNL(nlInstructions: string): Promise<{ steps: Step[]; count: number }> {
+  const r = await fetch(`${API_BASE}/api/plan`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ nl_instructions: nlInstructions }),
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({ detail: r.statusText }));
+    throw new Error(err.detail || "Plan failed");
+  }
+  return r.json();
+}
+
+/** LLM: plan from NL then run; returns run_id (use runStreamUrl for SSE) */
+export async function runFromNL(nlInstructions: string): Promise<{ run_id: string; testcase_id: string; steps_count: number }> {
+  const r = await fetch(`${API_BASE}/api/run/nl`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ nl_instructions: nlInstructions }),
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({ detail: r.statusText }));
+    throw new Error(err.detail || "Run from NL failed");
+  }
+  return r.json();
+}
+
 export async function stopRun(): Promise<void> {
   await fetch(`${API_BASE}/api/run/stop`, { method: "POST" });
 }

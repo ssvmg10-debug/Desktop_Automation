@@ -27,4 +27,8 @@ fastapi>=0.104.0
 uvicorn[standard]>=0.24.0
 python-multipart>=0.0.6
 
+# LLM Planner (NL → structured steps)
+openai>=1.0.0
+python-dotenv>=1.0.0
+
 # No CUDA/GPU packages — OpenCV runs on CPU and is fast for template matching.

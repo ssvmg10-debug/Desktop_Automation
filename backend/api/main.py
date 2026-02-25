@@ -57,6 +57,14 @@ class RunRequest(BaseModel):
     testcase: Optional[dict] = None  # if provided, use this; else load by testcase_id
 
 
+class PlanRequest(BaseModel):
+    nl_instructions: str  # Natural language test case
+
+
+class RunNLRequest(BaseModel):
+    nl_instructions: str  # Natural language → LLM plan → run
+
+
 # --- Test cases ---
 @app.get("/api/testcases")
 def list_testcases():
@@ -141,6 +149,36 @@ async def upload_template(file: UploadFile = File(...)):
     content = await file.read()
     path.write_bytes(content)
     return {"name": name, "path": str(path)}
+
+
+# --- LLM Plan (NL → structured steps) ---
+@app.post("/api/plan")
+def plan_from_nl(body: PlanRequest):
+    """Convert natural language test case into structured steps (LLM Planner)."""
+    try:
+        from automation_os.agents.llm_planner import plan_from_natural_language
+        steps = plan_from_natural_language(body.nl_instructions)
+        return {"steps": steps, "count": len(steps)}
+    except RuntimeError as e:
+        raise HTTPException(422, str(e))
+    except Exception as e:
+        raise HTTPException(500, f"LLM planning failed: {e}")
+
+
+# --- Execution from NL (plan then run) ---
+@app.post("/api/run/nl")
+def run_from_nl(body: RunNLRequest):
+    """Convert NL to steps via LLM, then run. Returns run_id. Use stream for SSE."""
+    try:
+        from automation_os.agents.llm_planner import plan_from_natural_language
+        steps = plan_from_natural_language(body.nl_instructions)
+    except RuntimeError as e:
+        raise HTTPException(422, str(e))
+    except Exception as e:
+        raise HTTPException(500, f"LLM planning failed: {e}")
+    testcase = {"id": "NL_run", "name": "NL test case", "steps": steps}
+    run_id = run_test_case(testcase, testcase_id="NL_run")
+    return {"run_id": run_id, "testcase_id": "NL_run", "steps_count": len(steps)}
 
 
 # --- Execution (alias for UI spec) ---

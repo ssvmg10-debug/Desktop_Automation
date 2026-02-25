@@ -23,13 +23,13 @@ class Planner:
 
     @staticmethod
     def _normalize_step(step: Dict[str, Any], index: int) -> Dict[str, Any]:
-        """Ensure step has name, template, action, optional text."""
+        """Ensure step has name, template, action, optional text, ocr_text, ocr_text_variants."""
         name = step.get("name") or step.get("step") or f"Step {index}"
         template = step.get("template") or step.get("image")
         action = (step.get("action") or "click").lower()
         text = step.get("text") or step.get("value") or ""
-        ocr_text = step.get("ocr_text") or step.get("text") or ""
-        return {
+        ocr_text = step.get("ocr_text") or ""
+        out = {
             "index": index,
             "name": name,
             "template": template,
@@ -37,20 +37,29 @@ class Planner:
             "text": text,
             "ocr_text": ocr_text,
         }
+        if step.get("ocr_text_variants") is not None:
+            out["ocr_text_variants"] = step["ocr_text_variants"]
+        return out
 
     @staticmethod
     def from_natural_language(instruction: str) -> List[Dict[str, Any]]:
         """
-        Simple NL parser: placeholder for future LLM or rule-based parsing.
-        For now returns a single step with instruction as name (no template).
+        Convert NL test case into executable steps using LLM Planner when configured.
+        Falls back to a single placeholder step if no OPENAI_API_KEY / Azure config.
         """
-        return [
-            {
-                "index": 1,
-                "name": instruction,
-                "template": None,
-                "action": "click",
-                "text": "",
-                "ocr_text": "",
-            }
-        ]
+        try:
+            from automation_os.agents.llm_planner import plan_from_natural_language
+            raw_steps = plan_from_natural_language(instruction)
+            return [Planner._normalize_step(s, i) for i, s in enumerate(raw_steps, 1)]
+        except Exception:
+            # No LLM config or LLM failed: return single non-executable step so caller can detect
+            return [
+                {
+                    "index": 1,
+                    "name": instruction,
+                    "template": None,
+                    "action": "click",
+                    "text": "",
+                    "ocr_text": "",
+                }
+            ]

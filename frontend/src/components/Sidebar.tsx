@@ -4,6 +4,7 @@ import {
   FileText,
   Image,
   Play,
+  MessageSquare,
   ClipboardList,
   BarChart3,
   Settings,
@@ -12,6 +13,7 @@ import {
 const nav = [
   { to: "/", icon: LayoutDashboard, label: "Dashboard" },
   { to: "/tests", icon: FileText, label: "Test Cases" },
+  { to: "/run-nl", icon: MessageSquare, label: "Run from NL" },
   { to: "/templates", icon: Image, label: "Templates" },
   { to: "/reports", icon: ClipboardList, label: "Reports" },
   { to: "/metrics", icon: BarChart3, label: "Agent Metrics" },

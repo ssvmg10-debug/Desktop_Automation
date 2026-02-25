@@ -62,6 +62,11 @@ class SupervisorAgent:
         text = step.get("text", "")
         ocr_text = step.get("ocr_text", "") or text
         ocr_text_variants = step.get("ocr_text_variants") or []
+        click_offset = step.get("click_offset")  # optional [dx, dy]; when bbox present: right-of-text (padding from bbox right edge)
+        wait_before = step.get("wait_before", 0)  # optional seconds to wait before step (e.g. 1.5 for Ginger UI stability)
+
+        if wait_before and wait_before > 0:
+            time.sleep(float(wait_before))
 
         if screen_bgr is None:
             screen_bgr = capture_screen()
@@ -124,8 +129,20 @@ class SupervisorAgent:
             logger.error("Step '%s' failed: element not found for %s", name, template)
             return result
 
-        x, y = match["coords"]
         confidence = match.get("confidence", 0)
+        # Text-anchor relative click: when we have OCR bbox and click_offset, click to the RIGHT of text (reliable for dropdown arrows)
+        bbox = match.get("bbox")
+        if bbox and len(bbox) == 4 and click_offset and len(click_offset) >= 1:
+            bx, by, bw, bh = bbox
+            padding = int(click_offset[0])  # pixels right of text right edge (e.g. 50-100 for dropdown arrow)
+            vert = int(click_offset[1]) if len(click_offset) >= 2 else 0
+            x = bx + bw + padding
+            y = by + bh // 2 + vert
+        else:
+            x, y = match["coords"]
+            if click_offset and len(click_offset) >= 2:
+                x = x + int(click_offset[0])
+                y = y + int(click_offset[1])
         # Coords from search_bgr are in crop space; convert to screen when we restricted to target window
         if rect is not None and len(rect) == 4:
             left, top, right, bottom = rect

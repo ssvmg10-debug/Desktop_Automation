@@ -80,6 +80,9 @@ class OCRAgent:
                 if (img_w, img_h) != (orig_w, orig_h):
                     sx, sy = orig_w / img_w, orig_h / img_h
                     cx, cy = int(cx * sx), int(cy * sy)
+                    # Scale bbox to original image coordinates for text-anchor relative click
+                    x, y = int(x * sx), int(y * sy)
+                    w, h = int(w * sx), int(h * sy)
                 return {
                     "coords": (cx, cy),
                     "confidence": 0.85,

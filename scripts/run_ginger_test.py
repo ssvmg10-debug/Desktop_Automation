@@ -140,12 +140,16 @@ def get_ginger_window_rect():
         return None
 
 
-def run_once():
+def run_once(testcase_override=None):
+    """Run one attempt. testcase_override: optional dict with id, name, steps (e.g. from LLM plan)."""
     from automation_os.supervisor.supervisor_agent import SupervisorAgent
     from automation_os.utils.logger import get_logger
     logger = get_logger(__name__)
 
-    testcase = json.loads(TESTCASE_PATH.read_text(encoding="utf-8"))
+    if testcase_override is not None:
+        testcase = testcase_override
+    else:
+        testcase = json.loads(TESTCASE_PATH.read_text(encoding="utf-8"))
     templates_dir = str(ROOT / "automation_os" / "templates")
     reports_dir = str(REPORTS_DIR)
 
@@ -188,6 +192,25 @@ def run_once():
 def main():
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
+    # Optional: run from natural language (--nl "instructions" or --nl with stdin)
+    testcase_override = None
+    if "--nl" in sys.argv:
+        idx = sys.argv.index("--nl")
+        sys.argv.pop(idx)
+        nl = " ".join(sys.argv[idx:]) if idx < len(sys.argv) else sys.stdin.read().strip()
+        sys.argv = sys.argv[:idx]
+        if not nl:
+            print("Usage: run_ginger_test.py [--nl \"natural language instructions\"]", file=sys.stderr)
+            sys.exit(1)
+        try:
+            from automation_os.agents.llm_planner import plan_from_natural_language
+            steps = plan_from_natural_language(nl)
+            testcase_override = {"id": "Ginger_NL", "name": "Ginger (from NL)", "steps": steps}
+            print(f"Planned {len(steps)} steps from NL.")
+        except Exception as e:
+            print(f"LLM plan failed: {e}", file=sys.stderr)
+            sys.exit(1)
+
     exe = find_ginger_exe()
     if not exe:
         print("Ginger exe not found. Set GINGER_EXE or add desktop_app_path in Settings (UI).", file=sys.stderr)
@@ -203,7 +226,7 @@ def main():
             bring_ginger_to_foreground()
             time.sleep(1)
         try:
-            result = run_once()
+            result = run_once(testcase_override=testcase_override)
             status = result.get("status", "failed")
             steps = result.get("steps", [])
 
